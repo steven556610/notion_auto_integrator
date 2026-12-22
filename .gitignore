@@ -40,6 +40,7 @@ models/content
 # Local data
 data/
 output/
+logs/
 
 #prompt
 prompt.md

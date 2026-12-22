@@ -1,132 +1,74 @@
 import os
-from huggingface_hub import hf_hub_download
+import requests
 from dotenv import load_dotenv
 
 load_dotenv()
-GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
 
-try:
-    from llama_cpp import Llama
-except ImportError:
-    Llama = None
+LOCAL_LLM_BASE_URL = os.getenv("LOCAL_LLM_BASE_URL", "http://127.0.0.1:1234/v1").rstrip("/")
+LOCAL_LLM_MODEL = os.getenv("LOCAL_LLM_MODEL", "meta/muse-glimmer-1.5")
+LOCAL_LLM_API_KEY = os.getenv("LOCAL_LLM_API_KEY", "lm-studio")
+LOCAL_LLM_TIMEOUT = int(os.getenv("LOCAL_LLM_TIMEOUT") or 300)
+LOCAL_LLM_MAX_TOKENS = int(os.getenv("LOCAL_LLM_MAX_TOKENS") or 4096)
 
-MODELS_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "models")
 
-# 常見的模型列表
-AVAILABLE_MODELS = {
-    "Qwen2.5-7B-Instruct (Default - Fast)": {
-        "repo_id": "bartowski/Qwen2.5-7B-Instruct-GGUF",
-        "filename": "Qwen2.5-7B-Instruct-Q4_K_M.gguf",
-        "chat_format": "chatml"
-    },
-    "Qwen2.5-14B-Instruct (Slower - Better)": {
-        "repo_id": "bartowski/Qwen2.5-14B-Instruct-GGUF",
-        "filename": "Qwen2.5-14B-Instruct-Q4_K_M.gguf",
-        "chat_format": "chatml"
-    },
-    "Llama-3-8B-Instruct (Alternative)": {
-        "repo_id": "QuantFactory/Meta-Llama-3-8B-Instruct-GGUF",
-        "filename": "Meta-Llama-3-8B-Instruct.Q4_K_M.gguf",
-        "chat_format": "llama-3"
-    }
-}
+def get_default_model_name():
+    return LOCAL_LLM_MODEL
 
-# 動態新增 Google API 選項
-if GOOGLE_API_KEY:
-    AVAILABLE_MODELS["Google-Gemini-2.5-Flash (API)"] = {
-        "is_api": True,
-        "model_name": "gemini-2.5-flash"
-    }
-    AVAILABLE_MODELS["Google-Gemini-2.0-Flash (API)"] = {
-        "is_api": True,
-        "model_name": "gemini-2.0-flash"
-    }
+
+def list_local_models(base_url=None, api_key=None):
+    """Query the local OpenAI-compatible server for available chat models."""
+    url = (base_url or LOCAL_LLM_BASE_URL).rstrip("/")
+    token = api_key or LOCAL_LLM_API_KEY
+    headers = {"Authorization": f"Bearer {token}"}
+    try:
+        resp = requests.get(f"{url}/models", headers=headers, timeout=5)
+        resp.raise_for_status()
+        models = [
+            m.get("id")
+            for m in resp.json().get("data", [])
+            if m.get("id") and "embedding" not in m.get("id", "").lower()
+        ]
+        if LOCAL_LLM_MODEL in models:
+            models.remove(LOCAL_LLM_MODEL)
+            models.insert(0, LOCAL_LLM_MODEL)
+        return models or [LOCAL_LLM_MODEL]
+    except requests.RequestException:
+        return [LOCAL_LLM_MODEL]
+
 
 class LLMProcessor:
-    def __init__(self, model_key="Qwen2.5-7B-Instruct (Default - Fast)"):
-        if model_key not in AVAILABLE_MODELS:
-            model_key = "Qwen2.5-7B-Instruct (Default - Fast)"
-        self.model_info = AVAILABLE_MODELS[model_key]
-        self.is_api = self.model_info.get("is_api", False)
-        
-        if not self.is_api:
-            self.model_path = os.path.join(MODELS_DIR, self.model_info["filename"])
-            self.llm = None
-            if not os.path.exists(MODELS_DIR):
-                os.makedirs(MODELS_DIR)
+    """Client for a local OpenAI-compatible LLM server (e.g., LM Studio)."""
 
-    def download_model_if_not_exists(self, progress_callback=None):
-        if self.is_api:
-            return
-        if not os.path.exists(self.model_path):
-            if progress_callback:
-                progress_callback(f"Downloading {self.model_info['filename']} from HuggingFace. This may take a while...")
-            
-            # hf_hub_download 會自動將快取檔案對應到指定路徑
-            downloaded_path = hf_hub_download(
-                repo_id=self.model_info["repo_id"],
-                filename=self.model_info["filename"],
-                local_dir=MODELS_DIR,
-                local_dir_use_symlinks=False
-            )
-            # rename or ensure it matches
-            if downloaded_path != self.model_path:
-                os.rename(downloaded_path, self.model_path)
-                
-            if progress_callback:
-                progress_callback("Download completed!")
-                
-    def load_model(self):
-        if self.is_api:
-            import google.generativeai as genai
-            genai.configure(api_key=GOOGLE_API_KEY)
-            self.llm = genai
-            
-            try:
-                available_models = [m.name for m in genai.list_models() if 'generateContent' in m.supported_generation_methods]
-                target_name = "models/" + self.model_info["model_name"]
-                
-                # 若指定的模型不在可用清單中，自動尋替代方案
-                if target_name not in available_models and self.model_info["model_name"] not in available_models:
-                    print(f"[Warn] {target_name} is not available in your API tier. Available models: {available_models}")
-                    fallback = None
-                    for m in available_models:
-                        if "gemini-2.5-flash" in m: fallback = m; break
-                    if not fallback:
-                        for m in available_models:
-                            if "gemini-2.0-flash" in m: fallback = m; break
-                    if not fallback:
-                        for m in available_models:
-                            if "gemini-1.5-flash" in m: fallback = m; break
-                    if not fallback:
-                        for m in available_models:
-                            if "gemini-pro" in m and "vision" not in m: fallback = m; break
-                            
-                    if fallback:
-                        self.model_info["model_name"] = fallback.replace("models/", "")
-                        print(f"[*] Auto-fell back to available model: {self.model_info['model_name']}")
-            except Exception as e:
-                print(f"[Error] Failed to verify model availability: {e}")
-                
-        elif self.llm is None:
-            if Llama is None:
-                raise ImportError("llama_cpp is not installed. Please install it to use local GGUF models.")
-            self.llm = Llama(
-                model_path=self.model_path,
-                n_ctx=4096,          # 上下文長度，足以容納多天報告
-                n_threads=max(1, os.cpu_count() - 2),  # 預留核心
-                chat_format=self.model_info.get("chat_format", "chatml"),
-                verbose=False
-            )
-            
+    def __init__(self, model_name=None, base_url=None, api_key=None, timeout=None, max_tokens=None):
+        self.model_name = model_name or LOCAL_LLM_MODEL
+        self.base_url = (base_url or LOCAL_LLM_BASE_URL).rstrip("/")
+        self.api_key = api_key or LOCAL_LLM_API_KEY
+        self.timeout = timeout or LOCAL_LLM_TIMEOUT
+        self.max_tokens = max_tokens or LOCAL_LLM_MAX_TOKENS
+
+    def check_connection(self):
+        headers = {"Authorization": f"Bearer {self.api_key}"}
+        try:
+            resp = requests.get(f"{self.base_url}/models", headers=headers, timeout=10)
+            resp.raise_for_status()
+            model_ids = [m.get("id") for m in resp.json().get("data", [])]
+            if model_ids and self.model_name not in model_ids:
+                print(
+                    f"[Warn] Model '{self.model_name}' not listed in {self.base_url}/models. "
+                    f"Available: {model_ids}"
+                )
+        except requests.RequestException as e:
+            raise RuntimeError(
+                f"無法連線至地端 LLM 伺服器 ({self.base_url})，請確認 LM Studio Local Server 已啟動。詳細錯誤: {e}"
+            ) from e
+
     def generate_summary(self, daily_records, task_type, theme=""):
-        self.load_model()
-        
-        # 準備資料文本
+        self.check_connection()
+
         context_text = ""
         for record in daily_records:
             context_text += f"\n--- Date: {record['date']} ---\n{record['content']}\n"
-            
+
         sys_prompt = (
             "你是一個專業的助理，擅長分析和整理個人的工作日誌與生活紀錄。\n"
             "目前的背景資訊：\n"
@@ -134,7 +76,7 @@ class LLMProcessor:
             "身兼生物資訊工程師、資料科學家和機器學習工程師，工作範圍也包含管理兩台 server。\n"
             "請「務必」以繁體中文撰寫所有回應，並將最後的結果排版為 Markdown 格式。"
         )
-        
+
         if task_type == "Weekly":
             user_prompt = (
                 "請幫我分析以下這幾天的日誌紀錄，並產生一份「週報告」。\n"
@@ -162,36 +104,39 @@ class LLMProcessor:
                 f"日誌內容：\n{context_text}"
             )
         elif task_type == "Monthly":
-            user_prompt = f"請幫我分析以下這個月的日誌紀錄，並產生一份「月報告」。請限定使用繁體中文，以宏觀的角度總結這個月的重點成就與趨勢，並以 Markdown 格式呈現。\n\n日誌內容：\n{context_text}"
+            user_prompt = (
+                "請幫我分析以下這個月的日誌紀錄，並產生一份「月報告」。"
+                "請限定使用繁體中文，以宏觀的角度總結這個月的重點成就與趨勢，並以 Markdown 格式呈現。\n\n"
+                f"日誌內容：\n{context_text}"
+            )
         elif task_type == "Custom":
-            user_prompt = f"請幫我分析以下的日誌紀錄，並專注於「{theme}」這個特定主題進行總結與報告。請限定使用繁體中文，並以 Markdown 格式呈現。\n\n日誌內容：\n{context_text}"
+            user_prompt = (
+                f"請幫我分析以下的日誌紀錄，並專注於「{theme}」這個特定主題進行總結與報告。"
+                "請限定使用繁體中文，並以 Markdown 格式呈現。\n\n"
+                f"日誌內容：\n{context_text}"
+            )
         else:
             user_prompt = f"請限定使用繁體中文總結以下資料，並以 Markdown 格式呈現：\n{context_text}"
 
-        if self.is_api:
-            import google.generativeai as genai
-            model = genai.GenerativeModel(
-                model_name=self.model_info["model_name"],
-                system_instruction=sys_prompt
-            )
-            response = model.generate_content(
-                user_prompt,
-                generation_config=genai.types.GenerationConfig(
-                    temperature=0.7,
-                )
-            )
-            return response.text
-        else:
-            messages = [
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {self.api_key}",
+        }
+        payload = {
+            "model": self.model_name,
+            "messages": [
                 {"role": "system", "content": sys_prompt},
-                {"role": "user", "content": user_prompt}
-            ]
-
-            # 呼叫 Llama cpp 進行 inference
-            response = self.llm.create_chat_completion(
-                messages=messages,
-                max_tokens=1500,
-                temperature=0.7,
-            )
-            
-            return response["choices"][0]["message"]["content"]
+                {"role": "user", "content": user_prompt},
+            ],
+            "temperature": 0.7,
+            "max_tokens": self.max_tokens,
+        }
+        response = requests.post(
+            f"{self.base_url}/chat/completions",
+            headers=headers,
+            json=payload,
+            timeout=self.timeout,
+        )
+        response.raise_for_status()
+        data = response.json()
+        return data["choices"][0]["message"]["content"]
