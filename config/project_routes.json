@@ -1,0 +1,90 @@
+{
+  "projects": {
+    "2027_GTC_demo": {
+      "project_name": "2027_GTC_demo",
+      "project_page_id": "437a243219e5802b9742dabf395dfd3d",
+      "project_page_url": "https://app.notion.com/p/437a243219e5802b9742dabf395dfd3d",
+      "target_database_id": "43ea243219e58170955ec19346da1507",
+      "target_data_source_id": "43ea2432-19e5-81f9-86b2-000b66577574",
+      "database_title": "Daily Progress Log",
+      "aliases": [
+        "2027_GTC_demo",
+        "GTC_demo",
+        "GTC demo"
+      ]
+    },
+    "AI-Scientist-v2 experiment": {
+      "project_name": "AI for science record & demo (AI-Scientist-v2)",
+      "project_page_id": "437a243219e580079c8ccd857976af97",
+      "project_page_url": "https://app.notion.com/p/437a243219e580079c8ccd857976af97",
+      "target_database_id": "43ea243219e5815f966bf03838597aad",
+      "target_data_source_id": "43ea2432-19e5-8198-9aca-000bcd7f7f4d",
+      "database_title": "Daily Progress Log",
+      "aliases": [
+        "AI-Scientist-v2 experiment",
+        "AI-Scientist-v2"
+      ]
+    },
+    "AI-Scientist-v3 experiment": {
+      "project_name": "AI-Scientist-v3 experiment",
+      "project_page_id": "438a243219e580d2b238d6c5601e222d",
+      "project_page_url": "https://app.notion.com/p/438a243219e580d2b238d6c5601e222d",
+      "target_database_id": "438a243219e5803ba7dfe930cb7938c4",
+      "target_data_source_id": "438a2432-19e5-809e-ac97-000b298c3f79",
+      "database_title": "AI-Scientist-v3 experiment",
+      "aliases": [
+        "AI-Scientist-v3 experiment",
+        "AI-Scientist-v3"
+      ]
+    },
+    "鴻海研究院": {
+      "project_name": "鴻海研究院_製作的報告與投影片",
+      "project_page_id": "43ea243219e5801bb716fe9ffdc454d7",
+      "project_page_url": "https://app.notion.com/p/43ea243219e5801bb716fe9ffdc454d7",
+      "target_database_id": "43ea243219e5816487cef288fdb553a3",
+      "target_data_source_id": "43ea2432-19e5-81af-9a10-000ba689ee39",
+      "database_title": "Daily Progress Log",
+      "aliases": [
+        "鴻海研究院",
+        "鴻海研究院_製作的報告與投影片"
+      ]
+    },
+    "AI for Science": {
+      "project_name": "AI for science related literature",
+      "project_page_id": "437a243219e580e09ceadcbf5bce8d75",
+      "project_page_url": "https://app.notion.com/p/437a243219e580e09ceadcbf5bce8d75",
+      "target_database_id": "43ea243219e58196b378e631feca4b30",
+      "target_data_source_id": "43ea2432-19e5-81bd-ab32-000b435e606c",
+      "database_title": "Daily Reading & Experiment Log",
+      "aliases": [
+        "AI for Science",
+        "AI for science",
+        "AI for science related literature"
+      ]
+    },
+    "Model editing": {
+      "project_name": "Model editing literature",
+      "project_page_id": "43ea243219e58096b796cfa1f3f5f9f1",
+      "project_page_url": "https://app.notion.com/p/43ea243219e58096b796cfa1f3f5f9f1",
+      "target_database_id": "43ea243219e581dd8c53edeaf0c00a77",
+      "target_data_source_id": "43ea2432-19e5-811e-832c-000b98b8a606",
+      "database_title": "Daily Reading & Experiment Log",
+      "aliases": [
+        "Model editing",
+        "Model editing literature"
+      ]
+    },
+    "Model merging": {
+      "project_name": "Model merging literature",
+      "project_page_id": "43ea243219e580d4bbcfd9bfbd0e42a3",
+      "project_page_url": "https://app.notion.com/p/43ea243219e580d4bbcfd9bfbd0e42a3",
+      "target_database_id": "43ea243219e5816a886cf54dc26f56b2",
+      "target_data_source_id": "43ea2432-19e5-817c-ab2b-000b5e20673f",
+      "database_title": "Daily Reading & Experiment Log",
+      "aliases": [
+        "Model merging",
+        "Model merging literature"
+      ]
+    }
+  }
+}

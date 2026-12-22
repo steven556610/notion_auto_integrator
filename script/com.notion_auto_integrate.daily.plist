@@ -8,11 +8,11 @@
     <key>ProgramArguments</key>
     <array>
         <string>/bin/bash</string>
-        <string>/Users/suweilin/projects/notion_auto_integrate/script/run_daily_5am.sh</string>
+        <string>/Users/suweilin/projects/notion_auto_integrator/script/run_daily_5am.sh</string>
     </array>
 
     <key>WorkingDirectory</key>
-    <string>/Users/suweilin/projects/notion_auto_integrate</string>
+    <string>/Users/suweilin/projects/notion_auto_integrator</string>
 
     <key>StartCalendarInterval</key>
     <dict>
@@ -31,10 +31,10 @@
     </dict>
 
     <key>StandardOutPath</key>
-    <string>/Users/suweilin/projects/notion_auto_integrate/logs/launchd_stdout.log</string>
+    <string>/Users/suweilin/projects/notion_auto_integrator/logs/launchd_stdout.log</string>
 
     <key>StandardErrorPath</key>
-    <string>/Users/suweilin/projects/notion_auto_integrate/logs/launchd_stderr.log</string>
+    <string>/Users/suweilin/projects/notion_auto_integrator/logs/launchd_stderr.log</string>
 
     <key>RunAtLoad</key>
     <false/>

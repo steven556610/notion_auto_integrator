@@ -10,19 +10,22 @@
 - **地端 LLM 伺服器**：LM Studio OpenAI-compatible API（本專案已移除 Gemini API 與本地 GGUF/`llama-cpp-python` 依賴）
   - Endpoint：`http://127.0.0.1:1234/v1`（可由 `.env` 的 `LOCAL_LLM_BASE_URL` 覆寫）
   - 預設模型：`meta/muse-glimmer-1.5`（可由 `.env` 的 `LOCAL_LLM_MODEL` 覆寫）
-- **OpenCode 設定**：本目錄已配置專案級 `opencode.json`，預設使用 `lmstudio/meta/muse-glimmer-1.5`（不影響全域設定）。
+- **OpenCode 設定**：本目錄已配置專案級 `opencode.json`，預設使用 `lmstudio/meta/muse-glimmer-1.5` 並已接入官方遠端 **Notion MCP**（`https://mcp.notion.com/mcp`）。
 
 ## 專案結構
 
 - `app.py`：Streamlit Web UI（自動列出 LM Studio 可用模型）。
 - `utils/llm_processor.py`：純地端 OpenAI-compatible API 推論核心。
-- `utils/notion_api.py`：Notion 資料庫分頁查詢與建立摘要頁面。
-- `utils/db_manager.py`：SQLite 歷史報告儲存（`data/history.db`）。
+- `utils/notion_api.py`：Notion 資料庫分頁查詢、讀取 `*_daily` 頁內 `child_database` 表格列、建立摘要頁面（支援超過 100 blocks 自動分批附加）與專案表 Upsert。
+- `utils/db_manager.py`：SQLite 歷史報告與專案同步追蹤資料庫（`data/history.db`，含 `reports` 與 `daily_sync_log`）。
 - `utils/notifier.py`：LINE Messaging API / Email 通知。
+- `config/project_routes.json`：`*_daily` 的 `Select` 標籤與各專案 Table Database 的分流對應表。
 - `script/workflow.py`：週報生成腳本（支援 `--days`、`--start`、`--end`、`--model`、`--dry-run`）。
 - `script/daily_standup.py`：每日 Standup 報告腳本（支援 `--date`、`--model`、`--dry-run`）。
+- `script/daily_integrate.py`：每日專案進度分流腳本（依 `Select` 標籤 Upsert 至各專案 Inline Table Database，支援 `--add-project` 彈性擴充新專案）。
+- `.opencode/skills/daily-integrate/` & `.opencode/commands/daily-integrate.md`：OpenCode `/daily-integrate` Skill 與 Slash Command。
 - `script/start_streamlit.sh`：macOS 一鍵啟動 Streamlit UI。
-- `script/run_daily_5am.sh`：供 macOS `launchd` 每日早上 05:00 呼叫的執行腳本（含 LM Studio 連線檢查與 log 輸出至 `logs/`）。
+- `script/run_daily_5am.sh`：供 macOS `launchd` 每日早上 05:00 呼叫的執行腳本（依序執行 `daily_integrate.py` 與 `daily_standup.py`，日誌輸出至 `logs/`）。
 - `script/com.notion_auto_integrate.daily.plist` & `script/manage_launchd.sh`：macOS `launchd` 排程定義與管理工具。
 
 ## 常用操作指令
@@ -35,6 +38,14 @@
   ```bash
   conda run -n notion_integrator python script/workflow.py --days 7
   conda run -n notion_integrator python script/workflow.py --start 2026-12-14 --end 2026-12-20
+  ```
+- **每日專案進度分流 (`daily_integrate`)**：
+  ```bash
+  conda run -n notion_integrator python script/daily_integrate.py --list-projects
+  conda run -n notion_integrator python script/daily_integrate.py --date 2026-12-22 --dry-run
+  conda run -n notion_integrator python script/daily_integrate.py --date 2026-12-22
+  # 綁定新 Select 標籤到新專案頁面（自動建立 Table Database）
+  conda run -n notion_integrator python script/daily_integrate.py --add-project "<新標籤>" "<Notion頁面URL>"
   ```
 - **產出每日 Standup 報告**：
   ```bash
